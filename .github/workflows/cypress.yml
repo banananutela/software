@@ -1,0 +1,63 @@
+name: Pruebas E2E - Cypress
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  cypress-run:
+    name: Cypress E2E Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Iniciar servidor de desarrollo (background)
+        run: npm run dev &
+
+      - name: Esperar a que el servidor esté listo
+        run: npx wait-on http://localhost:5173 --timeout 30000
+
+      - name: Ejecutar pruebas de Login
+        uses: cypress-io/github-action@v6
+        with:
+          install: false
+          browser: chrome
+          spec: cypress/e2e/login.cy.js
+          wait-on: "http://localhost:5173"
+
+      - name: Ejecutar pruebas de Guía
+        uses: cypress-io/github-action@v6
+        with:
+          install: false
+          browser: chrome
+          spec: cypress/e2e/guia.cy.js
+          wait-on: "http://localhost:5173"
+
+      - name: Ejecutar pruebas de Documentos
+        uses: cypress-io/github-action@v6
+        with:
+          install: false
+          browser: chrome
+          spec: cypress/e2e/documentos.cy.js
+          wait-on: "http://localhost:5173"
+
+      - name: Guardar capturas de pantalla si hay fallos
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: cypress-screenshots
+          path: cypress/screenshots
+          retention-days: 7
